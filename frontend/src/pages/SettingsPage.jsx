@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { PageBanner } from '../components/layout/PageBanner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
@@ -58,6 +59,33 @@ export function SettingsPage() {
           >
             {theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
           </button>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="card-title">About &amp; Legal</h2>
+        <p className="card-description">
+          <strong>MyFinance by Veyra</strong> — Personal finance tracking in ETB.
+        </p>
+
+        <div className="meta-list">
+          <div className="meta-item">
+            <div className="meta-label">Application</div>
+            <div className="meta-value">MyFinance by Veyra</div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Developer</div>
+            <div className="meta-value">Veyra (GitHub: ruhama48)</div>
+          </div>
+        </div>
+
+        <div className="action-row" style={{ marginTop: '0.5rem' }}>
+          <Link to="/privacy" className="btn-secondary">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="btn-secondary">
+            Terms of Service
+          </Link>
         </div>
       </section>
 

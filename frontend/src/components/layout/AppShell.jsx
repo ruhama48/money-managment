@@ -152,7 +152,7 @@ export function AppShell({ children }) {
               </div>
               <div>
                 <div className="brand-name">MyFinance</div>
-                <div className="brand-subtitle">by Veyra · ETB</div>
+                <div className="brand-subtitle">by Ruhama · ETB</div>
               </div>
             </div>
             <button
@@ -250,7 +250,7 @@ export function AppShell({ children }) {
         <main className="content">{children}</main>
 
         <footer className="app-footer" aria-label="Footer">
-          <span>MyFinance by Veyra</span>
+          <span>MyFinance by Ruhama</span>
           <nav className="app-footer-links" aria-label="Legal links">
             <Link to="/privacy">Privacy Policy</Link>
             <span aria-hidden="true">·</span>

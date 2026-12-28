@@ -15,7 +15,7 @@ export function PrivacyPolicyPage() {
               MF
             </div>
             <div>
-              <div className="brand-name">MyFinance by Veyra</div>
+              <div className="brand-name">MyFinance by Ruhama</div>
               <div className="brand-subtitle">Legal &amp; Privacy</div>
             </div>
           </div>
@@ -31,7 +31,7 @@ export function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="card-description">
-              This Privacy Policy describes how <strong>MyFinance by Veyra</strong>{' '}
+              This Privacy Policy describes how <strong>MyFinance by Ruhama</strong>{' '}
               (&ldquo;MyFinance&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) handles
               your information when you use our personal finance tracking web
               application and future mobile releases.
@@ -135,10 +135,10 @@ export function PrivacyPolicyPage() {
             <h2>9. Contact Information</h2>
             <p>
               If you have privacy questions or data requests regarding{' '}
-              <strong>MyFinance by Veyra</strong>, please contact:
+              <strong>MyFinance by Ruhama</strong>, please contact:
             </p>
             <ul>
-              <li>Developer / Brand: <strong>Veyra</strong></li>
+              <li>Developer / Brand: <strong>Ruhama</strong></li>
               <li>GitHub: <code>ruhama48</code></li>
               <li>Email: <strong>{contactEmail}</strong></li>
               <li>Legal Entity / Address: <strong>[To be added before public launch]</strong></li>
@@ -149,7 +149,7 @@ export function PrivacyPolicyPage() {
             <Link to="/terms" className="text-link">
               Read Terms of Service →
             </Link>
-            <span className="tx-desc">MyFinance by Veyra</span>
+            <span className="tx-desc">MyFinance by Ruhama</span>
           </footer>
         </main>
       </div>

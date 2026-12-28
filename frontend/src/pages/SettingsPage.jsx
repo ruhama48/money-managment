@@ -65,17 +65,17 @@ export function SettingsPage() {
       <section className="card">
         <h2 className="card-title">About &amp; Legal</h2>
         <p className="card-description">
-          <strong>MyFinance by Veyra</strong> — Personal finance tracking in ETB.
+          <strong>MyFinance by Ruhama</strong> — Personal finance tracking in ETB.
         </p>
 
         <div className="meta-list">
           <div className="meta-item">
             <div className="meta-label">Application</div>
-            <div className="meta-value">MyFinance by Veyra</div>
+            <div className="meta-value">MyFinance by Ruhama</div>
           </div>
           <div className="meta-item">
             <div className="meta-label">Developer</div>
-            <div className="meta-value">Veyra (GitHub: ruhama48)</div>
+            <div className="meta-value">Ruhama (GitHub: ruhama48)</div>
           </div>
         </div>
 

@@ -22,6 +22,11 @@ export function SavingsPage() {
     completedCount: 0,
   });
   const [accounts, setAccounts] = useState([]);
+  const [accountTotals, setAccountTotals] = useState({
+    availableBalance: '0.00',
+    savingsBalance: '0.00',
+    totalMoney: '0.00',
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -36,11 +41,15 @@ export function SavingsPage() {
   // Per-goal deposit/withdraw state
   const [activeGoalId, setActiveGoalId] = useState(null);
   const [movementDirection, setMovementDirection] = useState('DEPOSIT');
-  const [movementAccountId, setMovementAccountId] = useState('');
+  const [movementSpendingAccountId, setMovementSpendingAccountId] = useState('');
+  const [movementSavingsAccountId, setMovementSavingsAccountId] = useState('');
   const [movementAmount, setMovementAmount] = useState('');
   const [movementNote, setMovementNote] = useState('');
   const [moving, setMoving] = useState(false);
   const [movementError, setMovementError] = useState('');
+
+  const spendingAccounts = accounts.filter((acc) => !acc.isSavingsAccount);
+  const savingsAccounts = accounts.filter((acc) => acc.isSavingsAccount);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -60,17 +69,27 @@ export function SavingsPage() {
           completedCount: 0,
         },
       );
+      setAccountTotals({
+        availableBalance: accountsData.availableBalance ?? '0.00',
+        savingsBalance: accountsData.savingsBalance ?? '0.00',
+        totalMoney: accountsData.totalMoney ?? '0.00',
+      });
       const activeAccs = accountsData.accounts ?? [];
       setAccounts(activeAccs);
-      if (activeAccs.length > 0 && !movementAccountId) {
-        setMovementAccountId(activeAccs[0].id);
+      const nextSpending = activeAccs.filter((acc) => !acc.isSavingsAccount);
+      const nextSavings = activeAccs.filter((acc) => acc.isSavingsAccount);
+      if (nextSpending.length > 0 && !movementSpendingAccountId) {
+        setMovementSpendingAccountId(nextSpending[0].id);
+      }
+      if (nextSavings.length > 0 && !movementSavingsAccountId) {
+        setMovementSavingsAccountId(nextSavings[0].id);
       }
     } catch (err) {
       setError(err.message || 'Failed to load savings goals.');
     } finally {
       setLoading(false);
     }
-  }, [movementAccountId]);
+  }, [movementSpendingAccountId, movementSavingsAccountId]);
 
   useEffect(() => {
     loadData();
@@ -121,8 +140,12 @@ export function SavingsPage() {
     event.preventDefault();
     setMovementError('');
 
-    if (!movementAccountId) {
-      setMovementError('Please create or select an active account first.');
+    if (!movementSpendingAccountId) {
+      setMovementError('Please create or select a normal spending account first.');
+      return;
+    }
+    if (!movementSavingsAccountId) {
+      setMovementError('Please create or select a savings account first.');
       return;
     }
     if (!movementAmount || Number(movementAmount) <= 0) {
@@ -132,11 +155,20 @@ export function SavingsPage() {
 
     setMoving(true);
     try {
-      const payload = {
-        accountId: movementAccountId,
-        amount: movementAmount.trim(),
-        description: movementNote.trim() || undefined,
-      };
+      const payload =
+        movementDirection === 'DEPOSIT'
+          ? {
+              sourceAccountId: movementSpendingAccountId,
+              savingsAccountId: movementSavingsAccountId,
+              amount: movementAmount.trim(),
+              description: movementNote.trim() || undefined,
+            }
+          : {
+              savingsAccountId: movementSavingsAccountId,
+              destinationAccountId: movementSpendingAccountId,
+              amount: movementAmount.trim(),
+              description: movementNote.trim() || undefined,
+            };
       if (movementDirection === 'DEPOSIT') {
         await depositToSavingsGoal(goalId, payload);
       } else {
@@ -184,19 +216,23 @@ export function SavingsPage() {
 
       <section className="summary-strip" aria-label="Savings summary">
         <div className="meta-item">
-          <div className="meta-label">Total Saved in Goals</div>
+          <div className="meta-label">Available Balance</div>
+          <div className="meta-value">{formatCurrency(accountTotals.availableBalance)}</div>
+        </div>
+        <div className="meta-item">
+          <div className="meta-label">Savings Accounts Balance</div>
           <div className="meta-value amount-income">
-            {formatCurrency(summary.totalSaved)}
+            {formatCurrency(accountTotals.savingsBalance)}
           </div>
         </div>
         <div className="meta-item">
-          <div className="meta-label">Combined Targets</div>
-          <div className="meta-value">{formatCurrency(summary.totalTarget)}</div>
+          <div className="meta-label">Total Money</div>
+          <div className="meta-value">{formatCurrency(accountTotals.totalMoney)}</div>
         </div>
         <div className="meta-item">
-          <div className="meta-label">Active / Completed</div>
+          <div className="meta-label">Saved in Goals</div>
           <div className="meta-value">
-            {summary.activeCount} active · {summary.completedCount} completed
+            {formatCurrency(summary.totalSaved)} / {formatCurrency(summary.totalTarget)}
           </div>
         </div>
       </section>
@@ -385,19 +421,66 @@ export function SavingsPage() {
                           {movementError}
                         </div>
                       )}
+                      {(spendingAccounts.length === 0 || savingsAccounts.length === 0) && (
+                        <div className="error-box" role="status">
+                          {spendingAccounts.length === 0
+                            ? 'Create a normal spending account on My Accounts or Banks first.'
+                            : 'Create a savings account on My Accounts or Banks first to link goal transfers.'}
+                        </div>
+                      )}
                       <div className="form-row">
                         <div className="form-field">
                           <label className="form-label">
                             {movementDirection === 'DEPOSIT'
-                              ? 'From Account'
-                              : 'To Account'}
+                              ? 'From Spending Account'
+                              : 'From Savings Account'}
                           </label>
                           <select
                             className="form-input"
-                            value={movementAccountId}
-                            onChange={(e) => setMovementAccountId(e.target.value)}
+                            value={
+                              movementDirection === 'DEPOSIT'
+                                ? movementSpendingAccountId
+                                : movementSavingsAccountId
+                            }
+                            onChange={(e) =>
+                              movementDirection === 'DEPOSIT'
+                                ? setMovementSpendingAccountId(e.target.value)
+                                : setMovementSavingsAccountId(e.target.value)
+                            }
                           >
-                            {accounts.map((acc) => (
+                            {(movementDirection === 'DEPOSIT'
+                              ? spendingAccounts
+                              : savingsAccounts
+                            ).map((acc) => (
+                              <option key={acc.id} value={acc.id}>
+                                {acc.name} ({formatCurrency(acc.balance)})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="form-field">
+                          <label className="form-label">
+                            {movementDirection === 'DEPOSIT'
+                              ? 'To Savings Account'
+                              : 'To Spending Account'}
+                          </label>
+                          <select
+                            className="form-input"
+                            value={
+                              movementDirection === 'DEPOSIT'
+                                ? movementSavingsAccountId
+                                : movementSpendingAccountId
+                            }
+                            onChange={(e) =>
+                              movementDirection === 'DEPOSIT'
+                                ? setMovementSavingsAccountId(e.target.value)
+                                : setMovementSpendingAccountId(e.target.value)
+                            }
+                          >
+                            {(movementDirection === 'DEPOSIT'
+                              ? savingsAccounts
+                              : spendingAccounts
+                            ).map((acc) => (
                               <option key={acc.id} value={acc.id}>
                                 {acc.name} ({formatCurrency(acc.balance)})
                               </option>
@@ -493,7 +576,11 @@ export function SavingsPage() {
                       </span>
                     </td>
                     <td>{tx.savingsGoal?.name || '—'}</td>
-                    <td>{tx.account?.name || '—'}</td>
+                    <td>
+                      {tx.transferAccount?.name
+                        ? `${tx.account?.name || '—'} → ${tx.transferAccount.name}`
+                        : tx.account?.name || '—'}
+                    </td>
                     <td
                       className={
                         tx.type === 'SAVINGS_DEPOSIT'

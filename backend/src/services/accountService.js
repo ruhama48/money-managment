@@ -24,7 +24,6 @@ export const VALID_BANK_ACCOUNT_TYPES = new Set([
 const INFLOW_TYPES = new Set([
   'INCOME',
   'BANK_DEPOSIT',
-  'SAVINGS_WITHDRAWAL',
   'LOAN_REPAYMENT_RECEIVED',
   'LOAN_BORROWED',
 ]);
@@ -37,6 +36,12 @@ const OUTFLOW_TYPES = new Set([
   'LOAN_GIVEN',
   'DEBT_REPAYMENT_PAID',
 ]);
+
+const INTERNAL_TRANSFER_TYPES = [
+  'TRANSFER',
+  'SAVINGS_DEPOSIT',
+  'SAVINGS_WITHDRAWAL',
+];
 
 function createHttpError(statusCode, message) {
   const error = new Error(message);
@@ -68,23 +73,51 @@ export function isSavingsAccountRecord(account) {
 /**
  * Computes a single account's exact balance in integer santim (cents)
  * using the provided Prisma client or active transaction client.
+ *
+ * Internal movements (`TRANSFER`, `SAVINGS_DEPOSIT`, `SAVINGS_WITHDRAWAL` with
+ * `transferAccountId`) subtract from `accountId` and add to `transferAccountId`.
+ * Legacy `SAVINGS_WITHDRAWAL` rows with `transferAccountId: null` are preserved
+ * as inflows to `accountId` so existing history remains accurate.
  */
 export async function computeAccountBalanceCents(db, userId, accountId, initialBalance) {
-  const [outgoingGroups, incomingTransferAgg] = await Promise.all([
-    db.transaction.groupBy({
-      by: ['type'],
-      where: { userId, accountId },
-      _sum: { amount: true },
-    }),
-    db.transaction.aggregate({
-      where: {
-        userId,
-        type: 'TRANSFER',
-        transferAccountId: accountId,
-      },
-      _sum: { amount: true },
-    }),
-  ]);
+  const [outgoingGroups, legacySavingsWithdrawalAgg, twoAccountSavingsWithdrawalAgg, incomingTransferAgg] =
+    await Promise.all([
+      db.transaction.groupBy({
+        by: ['type'],
+        where: {
+          userId,
+          accountId,
+          type: { not: 'SAVINGS_WITHDRAWAL' },
+        },
+        _sum: { amount: true },
+      }),
+      db.transaction.aggregate({
+        where: {
+          userId,
+          accountId,
+          type: 'SAVINGS_WITHDRAWAL',
+          transferAccountId: null,
+        },
+        _sum: { amount: true },
+      }),
+      db.transaction.aggregate({
+        where: {
+          userId,
+          accountId,
+          type: 'SAVINGS_WITHDRAWAL',
+          transferAccountId: { not: null },
+        },
+        _sum: { amount: true },
+      }),
+      db.transaction.aggregate({
+        where: {
+          userId,
+          type: { in: INTERNAL_TRANSFER_TYPES },
+          transferAccountId: accountId,
+        },
+        _sum: { amount: true },
+      }),
+    ]);
 
   let balanceCents = decimalToCents(initialBalance);
 
@@ -97,14 +130,23 @@ export async function computeAccountBalanceCents(db, userId, accountId, initialB
     }
   }
 
+  // Legacy single-account savings withdrawals credited `accountId`
+  balanceCents += decimalToCents(legacySavingsWithdrawalAgg._sum.amount);
+  // Two-account savings withdrawals debit the source savings `accountId`
+  balanceCents -= decimalToCents(twoAccountSavingsWithdrawalAgg._sum.amount);
+  // Incoming internal transfers (TRANSFER, SAVINGS_DEPOSIT, SAVINGS_WITHDRAWAL) credit `transferAccountId`
   balanceCents += decimalToCents(incomingTransferAgg._sum.amount);
   return balanceCents;
 }
 
 /**
  * Computes each account's current balance consistently from:
- * initialBalance + INCOME + BANK_DEPOSIT + TRANSFER(in) + SAVINGS_WITHDRAWAL + LOAN_REPAYMENT_RECEIVED + LOAN_BORROWED
- *                - EXPENSE - BANK_WITHDRAWAL - TRANSFER(out) - SAVINGS_DEPOSIT - LOAN_GIVEN - DEBT_REPAYMENT_PAID
+ * initialBalance + INCOME + BANK_DEPOSIT + TRANSFER(in) + SAVINGS_DEPOSIT(in) + SAVINGS_WITHDRAWAL(in)
+ *                + LOAN_REPAYMENT_RECEIVED + LOAN_BORROWED
+ *                - EXPENSE - BANK_WITHDRAWAL - TRANSFER(out) - SAVINGS_DEPOSIT(out) - SAVINGS_WITHDRAWAL(out)
+ *                - LOAN_GIVEN - DEBT_REPAYMENT_PAID
+ *
+ * Legacy `SAVINGS_WITHDRAWAL` rows with `transferAccountId: null` are preserved as inflows to `accountId`.
  */
 export async function listAccountsWithBalances(
   userId,
@@ -137,12 +179,38 @@ export async function listAccountsWithBalances(
 
   const accountIds = accounts.map((a) => a.id);
 
-  const [outgoingGroups, incomingTransferGroups] = await Promise.all([
+  const [
+    outgoingGroups,
+    legacyWithdrawalGroups,
+    twoAccountWithdrawalGroups,
+    incomingTransferGroups,
+  ] = await Promise.all([
     prisma.transaction.groupBy({
       by: ['accountId', 'type'],
       where: {
         userId,
         accountId: { in: accountIds },
+        type: { not: 'SAVINGS_WITHDRAWAL' },
+      },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.groupBy({
+      by: ['accountId'],
+      where: {
+        userId,
+        accountId: { in: accountIds },
+        type: 'SAVINGS_WITHDRAWAL',
+        transferAccountId: null,
+      },
+      _sum: { amount: true },
+    }),
+    prisma.transaction.groupBy({
+      by: ['accountId'],
+      where: {
+        userId,
+        accountId: { in: accountIds },
+        type: 'SAVINGS_WITHDRAWAL',
+        transferAccountId: { not: null },
       },
       _sum: { amount: true },
     }),
@@ -150,7 +218,7 @@ export async function listAccountsWithBalances(
       by: ['transferAccountId'],
       where: {
         userId,
-        type: 'TRANSFER',
+        type: { in: INTERNAL_TRANSFER_TYPES },
         transferAccountId: { in: accountIds },
       },
       _sum: { amount: true },
@@ -171,6 +239,18 @@ export async function listAccountsWithBalances(
     } else if (OUTFLOW_TYPES.has(group.type)) {
       deltaByAccountId.set(group.accountId, current - amountCents);
     }
+  }
+
+  for (const group of legacyWithdrawalGroups) {
+    const amountCents = decimalToCents(group._sum.amount);
+    const current = deltaByAccountId.get(group.accountId) ?? 0;
+    deltaByAccountId.set(group.accountId, current + amountCents);
+  }
+
+  for (const group of twoAccountWithdrawalGroups) {
+    const amountCents = decimalToCents(group._sum.amount);
+    const current = deltaByAccountId.get(group.accountId) ?? 0;
+    deltaByAccountId.set(group.accountId, current - amountCents);
   }
 
   for (const group of incomingTransferGroups) {

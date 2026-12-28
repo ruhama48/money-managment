@@ -4,6 +4,10 @@ import {
   decimalToCents,
   parseAmountToCents,
 } from '../utils/money.js';
+import {
+  computeAccountBalanceCents,
+  isSavingsAccountRecord,
+} from './accountService.js';
 
 const VALID_GOAL_STATUSES = new Set(['ACTIVE', 'COMPLETED', 'PAUSED']);
 
@@ -43,7 +47,24 @@ export async function listSavingsGoals(userId) {
         type: { in: ['SAVINGS_DEPOSIT', 'SAVINGS_WITHDRAWAL'] },
       },
       include: {
-        account: { select: { id: true, name: true, type: true } },
+        account: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            bankAccountType: true,
+            bank: { select: { id: true, name: true } },
+          },
+        },
+        transferAccount: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            bankAccountType: true,
+            bank: { select: { id: true, name: true } },
+          },
+        },
         savingsGoal: { select: { id: true, name: true } },
       },
       orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
@@ -206,10 +227,54 @@ export async function recordSavingsMovement(
   userId,
   goalId,
   direction,
-  { accountId, amount, description, occurredAt },
+  {
+    accountId,
+    sourceAccountId,
+    savingsAccountId,
+    destinationAccountId,
+    transferAccountId,
+    amount,
+    description,
+    occurredAt,
+  },
 ) {
-  if (!accountId || typeof accountId !== 'string') {
-    throw createHttpError(400, 'Account is required.');
+  if (direction !== 'DEPOSIT' && direction !== 'WITHDRAW') {
+    throw createHttpError(400, 'Savings movement direction must be DEPOSIT or WITHDRAW.');
+  }
+
+  const resolvedSourceId =
+    direction === 'DEPOSIT'
+      ? sourceAccountId || accountId
+      : savingsAccountId || sourceAccountId || accountId;
+
+  const resolvedDestinationId =
+    direction === 'DEPOSIT'
+      ? savingsAccountId || destinationAccountId || transferAccountId
+      : destinationAccountId || transferAccountId;
+
+  if (!resolvedSourceId || typeof resolvedSourceId !== 'string') {
+    throw createHttpError(
+      400,
+      direction === 'DEPOSIT'
+        ? 'Source spending account is required.'
+        : 'Source savings account is required.',
+    );
+  }
+
+  if (!resolvedDestinationId || typeof resolvedDestinationId !== 'string') {
+    throw createHttpError(
+      400,
+      direction === 'DEPOSIT'
+        ? 'Destination savings account is required.'
+        : 'Destination spending account is required.',
+    );
+  }
+
+  if (resolvedSourceId === resolvedDestinationId) {
+    throw createHttpError(
+      400,
+      'Source and destination accounts must be different.',
+    );
   }
 
   const amountCents = parseAmountToCents(amount, {
@@ -222,89 +287,203 @@ export async function recordSavingsMovement(
     throw createHttpError(400, 'Transaction date must be a valid date.');
   }
 
-  const [goal, account] = await Promise.all([
-    prisma.savingsGoal.findFirst({ where: { id: goalId, userId } }),
-    prisma.account.findFirst({
-      where: { id: accountId, userId },
-      select: { id: true, isArchived: true },
-    }),
-  ]);
-
-  if (!goal) {
-    throw createHttpError(404, 'Savings goal not found.');
-  }
-  if (!account) {
-    throw createHttpError(404, 'Account not found.');
-  }
-  if (account.isArchived) {
-    throw createHttpError(400, 'Cannot use an archived account.');
-  }
-
-  const currentCents = decimalToCents(goal.currentAmount);
-  const targetCents = decimalToCents(goal.targetAmount);
-
-  if (direction === 'WITHDRAW' && amountCents > currentCents) {
-    throw createHttpError(
-      400,
-      'Withdrawal amount exceeds the current saved amount in this goal.',
-    );
-  }
-
-  const nextCents =
-    direction === 'DEPOSIT'
-      ? currentCents + amountCents
-      : currentCents - amountCents;
-
-  let nextStatus = goal.status;
-  if (direction === 'DEPOSIT' && nextCents >= targetCents) {
-    nextStatus = 'COMPLETED';
-  } else if (
-    direction === 'WITHDRAW' &&
-    goal.status === 'COMPLETED' &&
-    nextCents < targetCents
-  ) {
-    nextStatus = 'ACTIVE';
-  }
-
   const txType =
     direction === 'DEPOSIT' ? 'SAVINGS_DEPOSIT' : 'SAVINGS_WITHDRAWAL';
 
-  const result = await prisma.$transaction(async (tx) => {
-    const updatedGoal = await tx.savingsGoal.update({
-      where: { id: goal.id },
-      data: {
-        currentAmount: centsToDecimalString(nextCents),
-        status: nextStatus,
-      },
-    });
+  let result;
+  try {
+    result = await prisma.$transaction(
+      async (tx) => {
+      const [goal, sourceAccount, destinationAccount] = await Promise.all([
+        tx.savingsGoal.findFirst({ where: { id: goalId, userId } }),
+        tx.account.findFirst({
+          where: { id: resolvedSourceId, userId },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            bankAccountType: true,
+            initialBalance: true,
+            allowOverdraft: true,
+            isArchived: true,
+          },
+        }),
+        tx.account.findFirst({
+          where: { id: resolvedDestinationId, userId },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            bankAccountType: true,
+            initialBalance: true,
+            allowOverdraft: true,
+            isArchived: true,
+          },
+        }),
+      ]);
 
-    const transaction = await tx.transaction.create({
-      data: {
+      if (!goal) {
+        throw createHttpError(404, 'Savings goal not found.');
+      }
+      if (!sourceAccount) {
+        throw createHttpError(404, 'Source account not found.');
+      }
+      if (!destinationAccount) {
+        throw createHttpError(404, 'Destination account not found.');
+      }
+      if (sourceAccount.isArchived || destinationAccount.isArchived) {
+        throw createHttpError(400, 'Cannot use an archived account.');
+      }
+
+      const sourceIsSavings = isSavingsAccountRecord(sourceAccount);
+      const destIsSavings = isSavingsAccountRecord(destinationAccount);
+
+      if (direction === 'DEPOSIT') {
+        if (sourceIsSavings) {
+          throw createHttpError(
+            400,
+            'Source account for a savings deposit must be a normal spending account.',
+          );
+        }
+        if (!destIsSavings) {
+          throw createHttpError(
+            400,
+            'Destination account for a savings deposit must be a savings account.',
+          );
+        }
+      } else {
+        if (!sourceIsSavings) {
+          throw createHttpError(
+            400,
+            'Source account for a savings withdrawal must be a savings account.',
+          );
+        }
+        if (destIsSavings) {
+          throw createHttpError(
+            400,
+            'Destination account for a savings withdrawal must be a normal spending account.',
+          );
+        }
+      }
+
+      const currentCents = decimalToCents(goal.currentAmount);
+      const targetCents = decimalToCents(goal.targetAmount);
+
+      if (direction === 'WITHDRAW' && amountCents > currentCents) {
+        throw createHttpError(
+          400,
+          'Withdrawal amount exceeds the current saved amount in this goal.',
+        );
+      }
+
+      const sourceBalanceCents = await computeAccountBalanceCents(
+        tx,
         userId,
-        accountId: account.id,
-        savingsGoalId: goal.id,
-        type: txType,
-        amount: centsToDecimalString(amountCents),
-        description:
-          typeof description === 'string' && description.trim()
-            ? description.trim()
-            : null,
-        occurredAt: parsedDate,
-      },
-      include: {
-        account: { select: { id: true, name: true, type: true } },
-        savingsGoal: { select: { id: true, name: true } },
-      },
-    });
+        sourceAccount.id,
+        sourceAccount.initialBalance,
+      );
 
-    return {
-      goal: serializeGoal(updatedGoal),
-      transaction: {
-        ...transaction,
-        amount: centsToDecimalString(amountCents),
-      },
-    };
-  });
+      if (!sourceAccount.allowOverdraft && amountCents > sourceBalanceCents) {
+        throw createHttpError(
+          400,
+          `Insufficient balance in ${sourceAccount.name}. Available: ${centsToDecimalString(sourceBalanceCents)} ETB.`,
+        );
+      }
+
+      const destBalanceCents = await computeAccountBalanceCents(
+        tx,
+        userId,
+        destinationAccount.id,
+        destinationAccount.initialBalance,
+      );
+
+      const nextCents =
+        direction === 'DEPOSIT'
+          ? currentCents + amountCents
+          : currentCents - amountCents;
+
+      let nextStatus = goal.status;
+      if (direction === 'DEPOSIT' && nextCents >= targetCents) {
+        nextStatus = 'COMPLETED';
+      } else if (
+        direction === 'WITHDRAW' &&
+        goal.status === 'COMPLETED' &&
+        nextCents < targetCents
+      ) {
+        nextStatus = 'ACTIVE';
+      }
+
+      const updatedGoal = await tx.savingsGoal.update({
+        where: { id: goal.id },
+        data: {
+          currentAmount: centsToDecimalString(nextCents),
+          status: nextStatus,
+        },
+      });
+
+      const defaultDescription =
+        direction === 'DEPOSIT'
+          ? `Savings deposit: ${sourceAccount.name} → ${destinationAccount.name} (${goal.name})`
+          : `Savings withdrawal: ${sourceAccount.name} → ${destinationAccount.name} (${goal.name})`;
+
+      const transaction = await tx.transaction.create({
+        data: {
+          userId,
+          accountId: sourceAccount.id,
+          transferAccountId: destinationAccount.id,
+          savingsGoalId: goal.id,
+          type: txType,
+          amount: centsToDecimalString(amountCents),
+          description:
+            typeof description === 'string' && description.trim()
+              ? description.trim()
+              : defaultDescription,
+          occurredAt: parsedDate,
+        },
+        include: {
+          account: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              bankAccountType: true,
+              bank: { select: { id: true, name: true } },
+            },
+          },
+          transferAccount: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              bankAccountType: true,
+              bank: { select: { id: true, name: true } },
+            },
+          },
+          savingsGoal: { select: { id: true, name: true } },
+        },
+      });
+
+      return {
+        goal: serializeGoal(updatedGoal),
+        transaction: {
+          ...transaction,
+          amount: centsToDecimalString(amountCents),
+        },
+        sourceBalance: centsToDecimalString(sourceBalanceCents - amountCents),
+        destinationBalance: centsToDecimalString(destBalanceCents + amountCents),
+      };
+    },
+    { isolationLevel: 'Serializable' },
+  );
+  } catch (error) {
+    if (error?.code === 'P2034') {
+      throw createHttpError(
+        409,
+        'Concurrent savings update detected. Please retry your request.',
+      );
+    }
+    throw error;
+  }
 
   return result;
 }

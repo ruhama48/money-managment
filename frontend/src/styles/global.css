@@ -47,12 +47,17 @@ code {
 
 /* App shell layout */
 .app-shell {
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  overflow: hidden;
 }
 
 .sidebar {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   background-color: var(--color-surface);
   border-right: 1px solid var(--color-border);
   padding: 1.5rem 1.25rem;
@@ -144,6 +149,7 @@ code {
 }
 
 .sidebar-footer {
+  flex-shrink: 0;
   border-top: 1px solid var(--color-border);
   padding-top: 1rem;
   display: flex;
@@ -160,7 +166,12 @@ code {
 .main-area {
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 
 .topbar {
@@ -227,6 +238,8 @@ code {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  flex: 1 0 auto;
+  min-width: 0;
 }
 
 /* Cards & layout helpers */
@@ -1382,11 +1395,20 @@ code {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 0.15rem;
 }
 
 .nav-item-label {
@@ -1861,7 +1883,7 @@ body {
 .app-shell {
   width: 100%;
   max-width: 100%;
-  overflow-x: clip;
+  overflow: hidden;
 }
 
 .card,
@@ -1909,6 +1931,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .sidebar-close-btn {
@@ -1967,7 +1990,9 @@ body {
 /* Tablet & mobile navigation drawer (<= 900px) */
 @media (max-width: 900px) {
   .sidebar {
-    overflow-y: auto;
+    overflow: hidden;
+    height: 100vh;
+    height: 100dvh;
     max-height: 100vh;
     max-height: 100dvh;
     width: min(var(--sidebar-width), 84vw);
@@ -1982,6 +2007,7 @@ body {
     top: 0;
     z-index: 15;
     min-height: 58px;
+    flex-shrink: 0;
   }
 
   .mobile-menu-btn {
@@ -2227,6 +2253,7 @@ body {
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
 .app-footer-links {

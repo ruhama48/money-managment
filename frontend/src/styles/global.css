@@ -1845,3 +1845,356 @@ code {
 .banner-btn-secondary:hover {
   background-color: rgba(255, 255, 255, 0.24);
 }
+
+
+/* ==========================================================================
+   Comprehensive Responsive System (360px / 390px / 768px / 1024px / 1440px)
+   Preserves the forest-green design system and all existing functionality.
+   ========================================================================== */
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.card,
+.summary-card,
+.goal-card,
+.bank-card,
+.bank-breakdown-card,
+.meta-item,
+.phase-item,
+.simple-list-item,
+.form-field {
+  min-width: 0;
+}
+
+.summary-amount,
+.bank-card-total,
+.bank-account-balance,
+.simple-item-title,
+.meta-value,
+.card-title,
+.dashboard-welcome {
+  overflow-wrap: anywhere;
+}
+
+.card-header {
+  flex-wrap: wrap;
+}
+
+.action-row {
+  flex-wrap: wrap;
+}
+
+.phase-item,
+.simple-list-item {
+  flex-wrap: wrap;
+}
+
+.segmented-tabs {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.sidebar-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sidebar-close-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sidebar-close-btn:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tx-table {
+  min-width: 560px;
+}
+
+.auth-options-row {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.summary-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Laptop / small desktop (<= 1180px) */
+@media (max-width: 1180px) {
+  :root {
+    --sidebar-width: 224px;
+  }
+
+  .content {
+    padding: 1.5rem;
+  }
+
+  .summary-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Tablet & mobile navigation drawer (<= 900px) */
+@media (max-width: 900px) {
+  .sidebar {
+    overflow-y: auto;
+    max-height: 100vh;
+    max-height: 100dvh;
+    width: min(var(--sidebar-width), 84vw);
+  }
+
+  .sidebar-close-btn {
+    display: inline-flex;
+  }
+
+  .mobile-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    min-height: 58px;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    flex-shrink: 0;
+    color: var(--color-text);
+  }
+
+  .mobile-topbar-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .content {
+    padding: 1.25rem 1rem 2rem;
+    gap: 1.15rem;
+  }
+
+  .chart-box {
+    height: 260px;
+  }
+
+  .bank-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bank-toolbar-actions,
+  .bank-toolbar-filters {
+    width: 100%;
+  }
+
+  .bank-toolbar-filters .filter-control {
+    flex: 1 1 200px;
+  }
+}
+
+/* Mobile (<= 640px — covers 360px and 390px) */
+@media (max-width: 640px) {
+  .content {
+    padding: 1rem 0.85rem 1.75rem;
+    gap: 1rem;
+  }
+
+  .card {
+    padding: 1.1rem;
+    border-radius: var(--radius-md);
+  }
+
+  .hero-card {
+    padding: 1.25rem 1.1rem;
+    border-radius: var(--radius-md);
+  }
+
+  .dashboard-banner {
+    border-radius: var(--radius-md);
+  }
+
+  .dashboard-banner-content {
+    padding: 1.25rem 1.1rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-welcome {
+    font-size: clamp(1.25rem, 5.2vw, 1.5rem);
+  }
+
+  .dashboard-subtitle {
+    font-size: 0.88rem;
+  }
+
+  .dashboard-banner-content .banner-cta,
+  .dashboard-banner-content .action-row {
+    width: 100%;
+  }
+
+  .dashboard-banner-content .action-row .btn {
+    flex: 1 1 auto;
+  }
+
+  .summary-grid-4,
+  .summary-strip,
+  .card-grid,
+  .bank-breakdown-grid,
+  .form-row,
+  .meta-list {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-card {
+    padding: 1rem;
+  }
+
+  .summary-amount {
+    font-size: 1.2rem;
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .card-header > .btn,
+  .card-header > .btn-secondary,
+  .card-header > .btn-danger,
+  .card-header > .form-field {
+    width: 100%;
+  }
+
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-control {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .form-input,
+  .auth-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .btn,
+  .auth-primary-btn {
+    min-height: 44px;
+  }
+
+  .btn-secondary,
+  .btn-danger {
+    min-height: 38px;
+  }
+
+  .segmented-tabs {
+    width: 100%;
+  }
+
+  .segmented-tab {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .bank-toolbar-actions .btn {
+    flex: 1 1 calc(50% - 0.3rem);
+    min-width: 0;
+  }
+
+  .bank-card {
+    padding: 1rem;
+  }
+
+  .bank-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .bank-account-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .bank-account-balance-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .simple-list-item {
+    padding: 0.72rem 0.8rem;
+  }
+
+  .tx-table th,
+  .tx-table td {
+    padding: 0.6rem 0.55rem;
+    font-size: 0.84rem;
+  }
+
+  .chart-box {
+    height: 220px;
+  }
+
+  .auth-code-input {
+    letter-spacing: 0.28em;
+    font-size: 1.15rem;
+  }
+
+  .auth-mode-tab {
+    min-height: 42px;
+  }
+}
+
+/* Very small mobile (<= 380px — covers 360px) */
+@media (max-width: 380px) {
+  .content {
+    padding: 0.85rem 0.7rem 1.5rem;
+  }
+
+  .bank-toolbar-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  .auth-glass-card {
+    padding: 1.4rem 1rem;
+  }
+}

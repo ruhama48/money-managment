@@ -2198,3 +2198,16 @@ body {
     padding: 1.4rem 1rem;
   }
 }
+
+/* PWA Install button */
+.nav-install {
+  width: 100%;
+  cursor: pointer;
+  color: var(--color-primary);
+  background-color: var(--color-surface-sage);
+  font-weight: 600;
+}
+
+.nav-install:hover {
+  background-color: var(--color-accent);
+}

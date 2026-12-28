@@ -11,11 +11,13 @@ import { IncomePage } from './pages/IncomePage.jsx';
 import { LoansPage } from './pages/LoansPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { MonthlySpendingPage } from './pages/MonthlySpendingPage.jsx';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { ReportsPage } from './pages/ReportsPage.jsx';
 import { SavingsPage } from './pages/SavingsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { SetupAccountsPage } from './pages/SetupAccountsPage.jsx';
+import { TermsOfServicePage } from './pages/TermsOfServicePage.jsx';
 import { TodaySpendingPage } from './pages/TodaySpendingPage.jsx';
 import { TransactionsPage } from './pages/TransactionsPage.jsx';
 import { VerifyResetCodePage } from './pages/VerifyResetCodePage.jsx';
@@ -84,6 +86,8 @@ export default function App() {
           </PublicOnlyRoute>
         }
       />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfServicePage />} />
       <Route path="/" element={<ProtectedPage><HomePage /></ProtectedPage>} />
       <Route path="/add-transaction" element={<ProtectedPage><AddTransactionPage /></ProtectedPage>} />
       <Route path="/today" element={<ProtectedPage><TodaySpendingPage /></ProtectedPage>} />

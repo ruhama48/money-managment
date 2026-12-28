@@ -25,7 +25,7 @@ export function AuthLayout({
             MF
           </div>
           <div>
-            <div className="auth-brand-name">MyFinance</div>
+            <div className="auth-brand-name">MyFinance by Veyra</div>
             <p className="auth-tagline">A clearer way to manage your money.</p>
           </div>
         </div>
@@ -61,6 +61,12 @@ export function AuthLayout({
         <p className="auth-footer-text">
           {footerText} <Link to={footerLinkTo}>{footerLinkText}</Link>
         </p>
+
+        <nav className="auth-legal-links" aria-label="Legal links">
+          <Link to="/privacy">Privacy Policy</Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms">Terms of Service</Link>
+        </nav>
       </main>
     </div>
   );

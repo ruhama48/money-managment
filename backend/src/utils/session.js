@@ -50,10 +50,11 @@ export function verifySessionToken(token) {
 }
 
 export function getSessionCookieOptions() {
+  const sameSite = env.sessionCookieSameSite || 'lax';
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
+    sameSite,
+    secure: env.isProduction || sameSite === 'none',
     path: '/',
     maxAge: env.sessionTtlDays * MS_PER_DAY,
   };

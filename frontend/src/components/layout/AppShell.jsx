@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { InstallAppButton } from '../pwa/InstallAppButton.jsx';
 
@@ -152,7 +152,7 @@ export function AppShell({ children }) {
               </div>
               <div>
                 <div className="brand-name">MyFinance</div>
-                <div className="brand-subtitle">Personal Money (ETB)</div>
+                <div className="brand-subtitle">by Veyra · ETB</div>
               </div>
             </div>
             <button
@@ -248,6 +248,15 @@ export function AppShell({ children }) {
         </header>
 
         <main className="content">{children}</main>
+
+        <footer className="app-footer" aria-label="Footer">
+          <span>MyFinance by Veyra</span>
+          <nav className="app-footer-links" aria-label="Legal links">
+            <Link to="/privacy">Privacy Policy</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms">Terms of Service</Link>
+          </nav>
+        </footer>
       </div>
     </div>
   );

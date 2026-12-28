@@ -1,7 +1,7 @@
 {
-  "name": "MyFinance",
+  "name": "MyFinance by Veyra",
   "short_name": "MyFinance",
-  "description": "Personal finance management in ETB",
+  "description": "MyFinance by Veyra — Personal finance management in ETB",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

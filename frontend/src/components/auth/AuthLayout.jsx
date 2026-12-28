@@ -25,7 +25,7 @@ export function AuthLayout({
             MF
           </div>
           <div>
-            <div className="auth-brand-name">MyFinance by Veyra</div>
+            <div className="auth-brand-name">MyFinance by Ruhama</div>
             <p className="auth-tagline">A clearer way to manage your money.</p>
           </div>
         </div>

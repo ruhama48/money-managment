@@ -15,7 +15,7 @@ export function TermsOfServicePage() {
               MF
             </div>
             <div>
-              <div className="brand-name">MyFinance by Veyra</div>
+              <div className="brand-name">MyFinance by Ruhama</div>
               <div className="brand-subtitle">Legal &amp; Terms</div>
             </div>
           </div>
@@ -31,7 +31,7 @@ export function TermsOfServicePage() {
               Terms of Service
             </h1>
             <p className="card-description">
-              By accessing or using <strong>MyFinance by Veyra</strong>, you agree to
+              By accessing or using <strong>MyFinance by Ruhama</strong>, you agree to
               these Terms of Service. Please read them carefully.
             </p>
           </div>
@@ -127,7 +127,7 @@ export function TermsOfServicePage() {
             <h2>9. Contact</h2>
             <p>
               Questions about these Terms can be sent to{' '}
-              <strong>Veyra</strong> (GitHub: <code>ruhama48</code>) at{' '}
+              <strong>Ruhama</strong> (GitHub: <code>ruhama48</code>) at{' '}
               <strong>{contactEmail}</strong>.
             </p>
             <p className="tx-desc">
@@ -139,7 +139,7 @@ export function TermsOfServicePage() {
             <Link to="/privacy" className="text-link">
               Read Privacy Policy →
             </Link>
-            <span className="tx-desc">MyFinance by Veyra</span>
+            <span className="tx-desc">MyFinance by Ruhama</span>
           </footer>
         </main>
       </div>

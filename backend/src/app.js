@@ -9,20 +9,32 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
+// Trust first reverse proxy in production (accurate req.ip and secure cookies)
+if (env.isProduction) {
+  app.set('trust proxy', 1);
+}
+
 // Security HTTP headers
 app.use(helmet());
 
-// Allow requests from the configured frontend origin
+// Allow requests from the configured frontend origin(s)
 app.use(
   cors({
-    origin: env.corsOrigin,
+    origin(origin, callback) {
+      // Allow non-browser requests (no Origin header) such as health checks
+      if (!origin) return callback(null, true);
+      if (env.corsOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS origin not allowed: ${origin}`));
+    },
     credentials: true,
   }),
 );
 
 // Request logging (skip noise in automated tests)
 if (env.nodeEnv !== 'test') {
-  app.use(morgan('dev'));
+  app.use(morgan(env.isProduction ? 'combined' : 'dev'));
 }
 
 // Parse JSON request bodies and HTTP-only session cookies

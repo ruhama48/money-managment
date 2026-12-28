@@ -514,9 +514,38 @@ export async function updateAccount(userId, accountId, updates) {
     data.isArchived = Boolean(updates.isArchived);
   }
 
-  const updated = await prisma.account.update({
-    where: { id: accountId },
-    data,
+  const updated = await prisma.$transaction(async (tx) => {
+    if (data.isArchived === true && !existing.isArchived) {
+      // Prevent archiving an account tied to an active savings goal with saved funds
+      const activeGoalTx = await tx.transaction.findFirst({
+        where: {
+          userId,
+          type: { in: ['SAVINGS_DEPOSIT', 'SAVINGS_WITHDRAWAL'] },
+          OR: [{ accountId }, { transferAccountId: accountId }],
+          savingsGoal: {
+            is: {
+              status: 'ACTIVE',
+              currentAmount: { gt: 0 },
+            },
+          },
+        },
+        select: {
+          savingsGoal: { select: { name: true } },
+        },
+      });
+
+      if (activeGoalTx?.savingsGoal) {
+        throw createHttpError(
+          409,
+          `Cannot archive "${existing.name}" because it is linked to active savings goal "${activeGoalTx.savingsGoal.name}". Withdraw funds or pause/complete the goal first.`,
+        );
+      }
+    }
+
+    return tx.account.update({
+      where: { id: accountId },
+      data,
+    });
   });
 
   const { accounts } = await listAccountsWithBalances(userId, { includeArchived: true });
@@ -524,29 +553,39 @@ export async function updateAccount(userId, accountId, updates) {
 }
 
 export async function deleteAccount(userId, accountId) {
-  const existing = await prisma.account.findFirst({
-    where: { id: accountId, userId },
-    select: { id: true },
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.account.findFirst({
+      where: { id: accountId, userId },
+      select: { id: true, name: true },
+    });
+    if (!existing) {
+      throw createHttpError(404, 'Account not found.');
+    }
+
+    const [txCount, loanCount, repaymentCount] = await Promise.all([
+      tx.transaction.count({
+        where: {
+          userId,
+          OR: [{ accountId }, { transferAccountId: accountId }],
+        },
+      }),
+      tx.loan.count({
+        where: { userId, accountId },
+      }),
+      tx.loanRepayment.count({
+        where: { userId, accountId },
+      }),
+    ]);
+
+    if (txCount > 0 || loanCount > 0 || repaymentCount > 0) {
+      throw createHttpError(
+        409,
+        `Cannot delete "${existing.name}" because it has existing financial history (${txCount} transaction${txCount === 1 ? '' : 's'}, ${loanCount} loan${loanCount === 1 ? '' : 's'}, ${repaymentCount} repayment${repaymentCount === 1 ? '' : 's'}). Archive it instead.`,
+      );
+    }
+
+    await tx.account.delete({ where: { id: accountId } });
   });
-  if (!existing) {
-    throw createHttpError(404, 'Account not found.');
-  }
-
-  const txCount = await prisma.transaction.count({
-    where: {
-      userId,
-      OR: [{ accountId }, { transferAccountId: accountId }],
-    },
-  });
-
-  if (txCount > 0) {
-    throw createHttpError(
-      409,
-      'Cannot delete an account with existing transactions. Archive it instead.',
-    );
-  }
-
-  await prisma.account.delete({ where: { id: accountId } });
 }
 
 export async function setupInitialAccounts(userId, items) {

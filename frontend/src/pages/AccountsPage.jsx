@@ -85,6 +85,12 @@ export function AccountsPage() {
   }
 
   async function handleToggleArchive(account) {
+    if (!account.isArchived) {
+      const confirmed = window.confirm(
+        `Archive account "${account.name}"?\n\nArchived accounts are hidden from new transaction, deposit, and withdrawal selectors and excluded from active totals, while keeping all historical records intact. You can restore it later.`,
+      );
+      if (!confirmed) return;
+    }
     setError('');
     try {
       await updateAccount(account.id, { isArchived: !account.isArchived });
@@ -95,6 +101,10 @@ export function AccountsPage() {
   }
 
   async function handleDelete(account) {
+    const confirmed = window.confirm(
+      `Permanently delete account "${account.name}"?\n\nOnly accounts with no transactions, loans, or repayments can be permanently deleted. Otherwise, archive the account to preserve history.`,
+    );
+    if (!confirmed) return;
     setError('');
     try {
       await deleteAccount(account.id);
@@ -104,8 +114,8 @@ export function AccountsPage() {
     }
   }
 
-  const everydayAccounts = accounts.filter((a) => a.type !== 'SAVINGS');
-  const savingsAccounts = accounts.filter((a) => a.type === 'SAVINGS');
+  const everydayAccounts = accounts.filter((a) => !(a.isSavingsAccount ?? a.type === 'SAVINGS'));
+  const savingsAccounts = accounts.filter((a) => a.isSavingsAccount ?? a.type === 'SAVINGS');
 
   function renderAccountRow(acc) {
     return (

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { InstallAppButton } from '../pwa/InstallAppButton.jsx';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/', icon: 'home' },
@@ -206,6 +207,7 @@ export function AppShell({ children }) {
               <div className="sidebar-user-email">{user.email}</div>
             </div>
           )}
+          <InstallAppButton />
           <button
             type="button"
             className="nav-item nav-logout"

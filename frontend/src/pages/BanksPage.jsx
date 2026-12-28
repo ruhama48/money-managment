@@ -395,6 +395,12 @@ export function BanksPage() {
   }
 
   async function handleToggleArchiveAccount(account) {
+    if (!account.isArchived) {
+      const confirmed = window.confirm(
+        `Archive account "${account.name}"?\n\nArchived accounts are hidden from new transaction, deposit, and withdrawal selectors and excluded from active totals, while keeping all historical records intact. You can restore it later.`,
+      );
+      if (!confirmed) return;
+    }
     setError('');
     setNotice('');
     try {

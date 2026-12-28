@@ -6,13 +6,20 @@ export function notFoundHandler(req, _res, next) {
   next(error);
 }
 
-export function errorHandler(err, _req, res, _next) {
+export function errorHandler(err, req, res, _next) {
   const statusCode = err.statusCode || 500;
   const isServerError = statusCode >= 500;
 
+  if (isServerError && env.nodeEnv !== 'test') {
+    // Log metadata only — never request bodies, passwords, cookies, or financial data
+    console.error(
+      `[ERROR] ${statusCode} ${req.method} ${req.originalUrl} - ${err.message || 'Unknown error'}`,
+    );
+  }
+
   const payload = {
     error: {
-      message: isServerError && env.nodeEnv === 'production'
+      message: isServerError && env.isProduction
         ? 'An unexpected server error occurred.'
         : err.message || 'An unexpected error occurred.',
       statusCode,

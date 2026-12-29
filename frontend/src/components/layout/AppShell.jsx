@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { InstallAppButton } from '../pwa/InstallAppButton.jsx';
@@ -132,6 +132,25 @@ export function AppShell({ children }) {
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const mainAreaRef = useRef(null);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    if (mainAreaRef.current) {
+      mainAreaRef.current.scrollTop = 0;
+    }
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   const pageTitle = ROUTE_TITLES[location.pathname] ?? 'MyFinance';
 
@@ -221,7 +240,7 @@ export function AppShell({ children }) {
         </div>
       </aside>
 
-      <div className="main-area">
+      <div className="main-area" ref={mainAreaRef}>
         <header className="mobile-topbar">
           <button
             type="button"

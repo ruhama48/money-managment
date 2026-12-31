@@ -15,7 +15,7 @@ const sessionCookieSameSite = ALLOWED_SAMESITE.has(rawSameSite) ? rawSameSite : 
 const corsOriginRaw = process.env.CORS_ORIGIN || 'http://localhost:5173';
 const corsOrigins = corsOriginRaw
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 const sessionSecret = process.env.SESSION_SECRET || DEV_FALLBACK_SESSION_SECRET;

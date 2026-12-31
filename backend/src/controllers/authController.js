@@ -6,7 +6,11 @@ import {
   resetPassword as resetPasswordService,
   verifyResetCode as verifyResetCodeService,
 } from '../services/authService.js';
-import { getSessionCookieOptions, signSessionToken } from '../utils/session.js';
+import {
+  getClearSessionCookieOptions,
+  getSessionCookieOptions,
+  signSessionToken,
+} from '../utils/session.js';
 
 function attachSessionCookie(res, userId, tokenVersion = 0) {
   const token = signSessionToken(userId, tokenVersion);
@@ -39,12 +43,7 @@ export async function login(req, res, next) {
 }
 
 export function logout(_req, res) {
-  res.clearCookie(env.sessionCookieName, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
-    path: '/',
-  });
+  res.clearCookie(env.sessionCookieName, getClearSessionCookieOptions());
   res.status(200).json({ message: 'Signed out successfully.' });
 }
 
@@ -73,12 +72,7 @@ export async function verifyResetCode(req, res, next) {
 export async function resetPassword(req, res, next) {
   try {
     const result = await resetPasswordService(req.body ?? {});
-    res.clearCookie(env.sessionCookieName, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: env.nodeEnv === 'production',
-      path: '/',
-    });
+    res.clearCookie(env.sessionCookieName, getClearSessionCookieOptions());
     res.status(200).json(result);
   } catch (error) {
     next(error);

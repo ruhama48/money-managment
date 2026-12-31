@@ -26,7 +26,9 @@ app.use(
       if (env.corsOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS origin not allowed: ${origin}`));
+      const corsError = new Error(`CORS origin not allowed: ${origin}`);
+      corsError.statusCode = 403;
+      return callback(corsError);
     },
     credentials: true,
   }),

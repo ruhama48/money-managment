@@ -17,7 +17,7 @@ export async function apiFetch(endpoint, options = {}) {
     });
   } catch {
     throw new Error(
-      `Unable to reach the backend API (${API_BASE_URL}). Make sure the backend server is running on port 5000.`,
+      `Unable to reach the backend API (${API_BASE_URL}). Please check your internet connection and try again.`,
     );
   }
 

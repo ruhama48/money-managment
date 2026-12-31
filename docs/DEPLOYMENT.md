@@ -10,12 +10,12 @@ Configure these secrets in your hosting provider (never commit `.env` files to G
   - `DATABASE_URL` (PostgreSQL connection string with SSL enabled)
   - `SESSION_SECRET` (random string, minimum 32 characters)
   - `SESSION_COOKIE_NAME=myfinance_session`
-  - `SESSION_COOKIE_SAMESITE=lax` (use `none` only if frontend and API are on different domains over HTTPS)
+  - `SESSION_COOKIE_SAMESITE=none` (required when frontend and backend are on different domains over HTTPS, e.g. Vercel + Render; use `lax` only for same-site deployments)
   - `SESSION_TTL_DAYS=7`
-  - `CORS_ORIGIN` (comma-separated exact HTTPS origins, e.g. `https://myfinance.example.com`)
+  - `CORS_ORIGIN` (comma-separated exact HTTPS origins, e.g. `https://myfinance-sandy-kappa.vercel.app`)
   - **Optional SMTP** (for password reset emails): `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
 - **Frontend**:
-  - `VITE_API_BASE_URL` (if frontend and backend are on different origins, set to your HTTPS API URL ending in `/api`)
+  - `VITE_API_URL` (for cross-origin production, set to your HTTPS API URL ending in `/api`, e.g. `https://myfinance-backend-zgs8.onrender.com/api`)
 
 Generate a strong `SESSION_SECRET`:
 ```bash
@@ -27,7 +27,7 @@ Always preserve migration history and **never** run `prisma migrate reset` or `p
 
 ```bash
 cd backend
-npm ci
+npm ci --include=dev     # ensures Prisma CLI (in devDependencies) is installed even when NODE_ENV=production
 npm run build            # runs: prisma generate
 npm run db:migrate:deploy # runs: prisma migrate deploy
 npm start

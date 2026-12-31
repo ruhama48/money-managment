@@ -59,3 +59,13 @@ export function getSessionCookieOptions() {
     maxAge: env.sessionTtlDays * MS_PER_DAY,
   };
 }
+
+export function getClearSessionCookieOptions() {
+  const sameSite = env.sessionCookieSameSite || 'lax';
+  return {
+    httpOnly: true,
+    sameSite,
+    secure: env.isProduction || sameSite === 'none',
+    path: '/',
+  };
+}
